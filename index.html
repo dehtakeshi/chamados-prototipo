@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chamados · Grupo Edu</title>
+<style>
+  :root {
+    --primary: #1f4fa8;
+    --primary-dark: #163b7f;
+    --accent: #f28c28;
+    --bg: #f4f6fa;
+    --surface: #ffffff;
+    --border: #dde2ec;
+    --text: #1d2433;
+    --muted: #6b7486;
+    --row-hover: #eef3fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo { height: 20px; width: auto; display: block; }
+  header h1 {
+    font-size: 16px; margin: 0; font-weight: 600;
+    padding-left: 12px; margin-left: 4px;
+    border-left: 1px solid var(--border);
+  }
+
+  .usuario { margin-left: auto; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; }
+  .avatar {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    background: var(--primary); color: #fff; font-size: 12px; font-weight: 700;
+  }
+  .sem-atendente { color: var(--muted); }
+  .historico .vazio-hist { display: block; padding: 16px 8px; color: var(--muted); cursor: default; border-top: 1px solid var(--border); }
+  .historico .vazio-hist:hover { background: none; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- Abas ---------- */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .tab {
+    min-width: 220px;
+    padding: 18px 32px;
+    font-size: 18px;
+    font-weight: 600;
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .tab:hover { background: var(--row-hover); }
+  .tab.active { background: var(--primary); color: #fff; }
+
+  /* ---------- Busca e filtros ---------- */
+  .toolbar { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search { position: relative; flex: 1; }
+  .search svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--muted);
+  }
+  .search input {
+    width: 100%;
+    padding: 12px 14px 12px 42px;
+    font-size: 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+  }
+  .search input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+  /* Botão de filtros do mobile (no desktop cada funil fica no cabeçalho da sua coluna) */
+  .filtro-mobile {
+    display: none;
+    position: relative;
+    width: 48px; flex: none;
+    align-items: center; justify-content: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .filtro-mobile.on { border-color: var(--primary); color: var(--primary); background: #e3edfd; }
+  .filtro-mobile.on::after {
+    content: ""; position: absolute; top: 8px; right: 8px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  }
+  /* Etiquetas dos filtros ativos (mobile), cada uma com botão para limpar */
+  .chips { display: none; flex-wrap: wrap; gap: 8px; margin: -6px 0 12px; }
+  .chip {
+    display: flex; align-items: center; gap: 8px;
+    max-width: 100%;
+    padding: 6px 6px 6px 12px;
+    border-radius: 999px;
+    background: #e3edfd; color: var(--primary);
+    font-size: 13px; font-weight: 600;
+  }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button {
+    width: 24px; height: 24px; flex: none;
+    display: grid; place-items: center;
+    border: 0; border-radius: 50%;
+    background: var(--surface); color: var(--primary);
+    cursor: pointer;
+  }
+
+  /* ---------- Tabela ---------- */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: auto;
+    max-height: 480px;
+  }
+  .table-wrap::-webkit-scrollbar { width: 10px; height: 10px; }
+  .table-wrap::-webkit-scrollbar-track { background: #f1f3f8; }
+  .table-wrap::-webkit-scrollbar-thumb { background: #c3cad8; border-radius: 6px; border: 2px solid #f1f3f8; }
+  .table-wrap::-webkit-scrollbar-thumb:hover { background: #9aa4b8; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 12px 16px; text-align: left; white-space: nowrap; }
+  thead th {
+    background: #f8f9fc;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  tbody tr { border-bottom: 1px solid var(--border); cursor: pointer; }
+  tbody tr:last-child { border-bottom: 0; }
+  tbody tr:hover { background: var(--row-hover); }
+  td.c-aluno { font-weight: 600; }
+
+  .th-filter { display: flex; align-items: center; gap: 6px; }
+  .filter-btn {
+    position: relative;
+    display: grid; place-items: center;
+    width: 26px; height: 26px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .filter-btn:hover { background: var(--row-hover); color: var(--primary); }
+  .filter-btn.on { color: var(--primary); background: #e3edfd; }
+  .filter-btn.on::after {
+    content: ""; position: absolute; top: 3px; right: 3px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  }
+
+  .filter-menu {
+    position: fixed;
+    z-index: 10;
+    min-width: min(300px, calc(100vw - 16px));
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(20, 30, 60, .14);
+    padding: 6px 0;
+  }
+  .filter-menu .grupo {
+    padding: 8px 16px 4px;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+    color: var(--muted);
+  }
+  .filter-menu button {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    width: 100%;
+    padding: 10px 16px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .filter-menu button:hover { background: var(--row-hover); }
+  .filter-menu button.sel { color: var(--primary); font-weight: 600; }
+  .filter-menu button.sel::after { content: "✓"; }
+  .filter-menu hr { border: 0; border-top: 1px solid var(--border); margin: 6px 0; }
+
+  .status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .st-aberto      { background: #fde8e8; color: #b42318; }
+  .st-atendimento { background: #fff2dd; color: #a15c00; }
+  .st-concluido   { background: #e1f5e8; color: #1e7a3d; }
+
+  .empty { padding: 40px; text-align: center; color: var(--muted); }
+  .footer { margin-top: 10px; color: var(--muted); font-size: 13px; }
+
+  /* ---------- Página do chamado ---------- */
+  .pagina-chamado { max-width: 860px; margin: 0 auto; }
+  .voltar {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-bottom: 16px;
+    color: var(--primary); font-weight: 600; text-decoration: none;
+  }
+  .voltar:hover { text-decoration: underline; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .card-head {
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-head h2 { margin: 0; font-size: 20px; }
+  .card-head h2:focus { outline: none; }
+  .card-head small, .modal-head small {
+    display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px;
+  }
+  .card-body { padding: 24px; }
+
+  .campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    margin-bottom: 20px;
+  }
+  .campo label {
+    display: block; font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px;
+  }
+  .campo .valor, .campo select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8f9fc;
+    font: inherit; color: var(--text);
+    min-height: 38px;
+    overflow-wrap: anywhere;
+  }
+  .campo select { background: var(--surface); cursor: pointer; }
+  .campo a.valor { display: block; color: inherit; text-decoration: none; }
+  .campo a.valor:hover { color: var(--primary); text-decoration: underline; }
+  .t-mob, .barra-acao { display: none; }
+
+  .bloco-titulo {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 0 8px;
+  }
+  .bloco-titulo h3 { margin: 0; font-size: 15px; }
+  .descricao {
+    height: 180px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8f9fc;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    margin-bottom: 24px;
+  }
+  .add-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px 8px 10px;
+    border: 0; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .add-btn:hover { background: var(--primary-dark); }
+
+  .historico { list-style: none; margin: 0; padding: 0; }
+  .historico li {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .historico li:hover { background: var(--row-hover); }
+  .historico li:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .historico .data { font-weight: 600; font-size: 13px; padding-left: 8px; }
+  .historico .data small { display: block; color: var(--muted); font-weight: 400; }
+  .historico .resumo {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.5;
+  }
+  .historico .autor { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* ---------- Modal do relatório (novo contato / ver contato) ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(15, 23, 42, .45);
+    display: grid; place-items: center;
+    padding: 16px;
+  }
+  .modal {
+    width: 100%; max-width: 560px; max-height: calc(100vh - 32px);
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, .3);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { margin: 0; font-size: 17px; }
+  .icon-btn {
+    width: 34px; height: 34px; flex: none;
+    display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--muted);
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--row-hover); color: var(--primary); }
+  .modal-body { padding: 20px; overflow-y: auto; }
+  .modal-body label { display: block; font-weight: 600; margin-bottom: 6px; }
+  .modal-body .ajuda { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .relatorio-campo {
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font: inherit; line-height: 1.55; color: var(--text);
+  }
+  .relatorio-campo:focus { outline: 2px solid var(--primary); border-color: transparent; }
+  .contador-chars { text-align: right; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .relatorio-texto {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8f9fc;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .modal-foot {
+    display: flex; justify-content: flex-end;
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-pri {
+    padding: 10px 24px;
+    border: 0; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font: inherit; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-pri:hover { background: var(--primary-dark); }
+  .btn-pri:disabled { background: #b8c3d9; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    z-index: 60;
+    background: var(--text); color: #fff;
+    padding: 10px 16px; border-radius: 8px; font-size: 13px;
+    max-width: calc(100vw - 32px);
+  }
+
+  /* =========================================================
+     Mobile (até 640px)
+     ========================================================= */
+  @media (max-width: 640px) {
+    header { padding: 12px 16px; }
+    .logo { height: 16px; }
+    header h1 { font-size: 15px; padding-left: 10px; }
+    .h1-extra { display: none; }
+    .u-nome { display: none; }
+    main { padding: 16px 16px 32px; }
+
+    /* Abas ocupam a largura toda */
+    .tabs { gap: 8px; margin-bottom: 16px; }
+    .tab { min-width: 0; flex: 1; padding: 14px 8px; font-size: 16px; border-radius: 10px; }
+
+    /* Busca + botão de filtros lado a lado; 16px evita o zoom automático do iPhone */
+    .search input { font-size: 16px; }
+    .filtro-mobile { display: inline-flex; }
+    .chips.ativo { display: flex; }
+
+    /* Tabela vira lista de cartões, rolando com a página */
+    .table-wrap { max-height: none; overflow: visible; }
+    table, tbody { display: block; }
+    thead { display: none; }
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px 12px;
+      padding: 14px 16px;
+    }
+    td { padding: 0; white-space: normal; }
+    td.c-aluno   { grid-column: 1; grid-row: 1; font-size: 15px; }
+    td.c-status  { grid-column: 2; grid-row: 1; }
+    td.c-motivo  { grid-column: 1 / -1; grid-row: 2; }
+    td.c-horas   { grid-column: 1; grid-row: 3; color: var(--muted); font-size: 13px; }
+    td.c-atendente { grid-column: 2; grid-row: 3; color: var(--muted); font-size: 13px; text-align: right; }
+    td.c-atendente:has(.sem-atendente) { display: none; } /* sem atendente: não mostra o traço no cartão */
+
+    /* Página do chamado: nome do aluno no título, status no topo, dados em lista */
+    .pagina-chamado { padding-bottom: 76px; } /* espaço para a barra fixa */
+    .voltar { margin-bottom: 12px; }
+    .card-head { padding: 16px; }
+    .card-head h2 { font-size: 20px; line-height: 1.25; }
+    .t-desk { display: none; }
+    .t-mob { display: inline; }
+    .card-head small { margin-top: 4px; }
+    .card-body { padding: 0 16px 16px; }
+    .campos { grid-template-columns: 1fr; gap: 0; margin-bottom: 20px; }
+    .campo-nome { display: none; } /* já aparece no título */
+    .campo { padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .campo label { font-size: 11px; margin-bottom: 2px; }
+    .campo .valor { padding: 0; border: 0; background: none; min-height: 0; font-size: 15px; }
+    .campo a.valor { color: var(--primary); font-weight: 600; }
+    .campo-status { order: -1; padding-top: 16px; }
+    .campo select { font-size: 16px; min-height: 44px; font-weight: 600; }
+    .bloco-titulo .add-btn { display: none; } /* vai para a barra fixa */
+    .bloco-titulo { margin-bottom: 4px; }
+    .barra-acao {
+      display: block;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(20, 30, 60, .06);
+    }
+    .barra-acao .add-btn { width: 100%; justify-content: center; padding: 13px; font-size: 16px; }
+    .descricao { height: 160px; }
+    .historico li { grid-template-columns: 1fr; gap: 4px; padding: 12px 8px; }
+    .historico .data { padding-left: 0; display: flex; gap: 8px; align-items: baseline; }
+    .historico .data small { display: inline; }
+
+    /* Modal vira "gaveta" que sobe da parte de baixo da tela */
+    .overlay { place-items: end center; padding: 0; }
+    .modal { max-width: none; max-height: 92vh; border-radius: 16px 16px 0 0; }
+    .modal-head { padding: 14px 16px; }
+    .modal-body { padding: 16px; }
+    .relatorio-campo { font-size: 16px; min-height: 200px; }
+    .modal-foot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .btn-pri { width: 100%; padding: 13px; font-size: 16px; }
+    .toast { bottom: 88px; } /* acima da barra fixa */
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOYAAAAYCAMAAADZLHHgAAAAb1BMVEUAAAD3lSH3lCD4lSD7mSD3lSD0kiD2lSD3lSD2lSH/kiD4lSD4liD3lSH3lCD2lSD4lSD3lSD4lSD3lSL3kyBaWqf3jyBaWqf7liD3lSBaWqj1kyJaW6dYW6dVW6VZW6daXKj1lCFYWKf3lSFaW6eOKyabAAAAI3RSTlMA379/H59gP7/vEG+Pv08wX6/Pn0CfIIA/YF+A2iAQv2+gQLuDObwAAAQ8SURBVFjDtZjbYtsgDIaNDXY5GHxo0y7bukP2/s84sAwSkMTt1v43AxULfUI2yhplWirVNJlp4g1I+4ludnE/MftY6ZldLrI1vKHiohWquS89x23mziWr0gKMxhbrnWinzPBoFsZYq3nc1DsUKo0a1HrJFNx01MC+wrrRj1sY7iv2nVha6leigrm7T/nlQhWTYiXZ3GWZCz4HQr2UW9sw3p7pw4gk/lJjitz09R6mpSsXhXkOc5ljvZ7P5984zdKJ3llmHMq0CJxKsm5tEtzwBkybMFH6NibPg+qKIhkyzOc/Xj9KTNSU8oaSpPCXzMBlHuQx5voS5ZqI2fmZNSx5rjETDZs4f1nzoADfFJhBBaaZvDRLx6k3j9obV5ZnzmEy0taL39r1AVgeY3Y4jZgMhqclZqrGjDQM2AyNweJZHGDu+0Ck0egKI26AQYTxTN4Q94+Y6EHcwnQETUlyfCu+WoeYyJCMHI0YK8tS56h7wdj8r6eJztsbmFBh8cR+FcjhSfEeTEkxU6yOJFwGnxoxbYP6H0zAY7cwMdD6qlgCq1RHmLBAQTYLTA2YWCDiMUXBoWjfg2n4pquY821MXInCh/T2yHSEOXZeRkJ8BeZCiwUuTZksDL5Vg1NvwkS11zDFPcz5OiaHU9Dxke/PT0HfNsynTWfwUt9G+AlSBoIiNQvh6PI6WgQ/xkS9G3O8jvkFzCp+MIAv17nENMQ1a73kpapZHz6GMWZPqzdjLh+FOZKvs/aHiXCoJ8TMuq36iEEM3gAFdVwvbY8xJdvkPqhoOWwGy9oDzFYEsTDUVexSk+YR8EbCftIPi8S28HO+tOVK1fc9x5rF2F7/3Claso2sME/YPKYuCQYo5XrooT4XU9IuZU4hD152P6Pn+uX88Uox8YoE48C5yZtFGZxzL43x592u/C9MSdqDBYlIe8CLN5IXPzyO2gMsSksuFCWpb1u8sfCDUmeeDjHNbUwX/y7KO2yJwWnyRnZQs5nUmzEnggkpbPEipmLAIQ8wXY7ZFpiwE/7QsnHXlXgVqamDpSZusRSY3V3MgTTBA8VsGP5ZXQoNmH9MO8W05ACSs1n3IJsCZsLbjNyG204wnBy3I34eOjAO3K5xJYfvJyiWfI2Jv7nCS2ySS8Ts0wlAgSwPoD11Y4yH99tQIGaMQuoBxIEJNUABZZowqPKMlKxWdikHGPR1TEcfrXtaALEwKj6KsoqSnRCzah5kc5I10lwC1bfxiu8UqsMCon/uakwMGCVPBeZjViAiK4KhvGEtbQ+qs/JVzOjcYjcJYrYB0ZVS45Hg45uR5980Rqr2Z4l5GvPjSJgqpgG82hQZ7pD/b9viaE8LY8q1hW/mh13zXm3KdsJPhRkaKrsujLFZq9rYGjCqFb14We9FN5Hzyauheun2rUWkcH5i0hh8ncK/+JDxUxe3Dj2ciFEqulD1JmLpv/wPNkL5+wQJAAAAAElFTkSuQmCC" alt="Educa Mais Brasil">
+  <h1><span class="h1-extra">Sistema Interno · </span>Chamados</h1>
+  <div class="usuario" title="Usuário conectado"><span class="avatar" id="u-avatar"></span><span class="u-nome" id="u-nome"></span></div>
+</header>
+
+<main>
+ <!-- Página: lista de chamados (home) com as abas Solicitação e Atendimento -->
+ <div id="pagina-lista">
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" aria-selected="true" data-tab="solicitacao">Solicitação</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="atendimento">Atendimento</button>
+  </div>
+
+  <!-- O conteúdo das duas abas é montado pelo script a partir do mesmo modelo -->
+  <section id="tab-solicitacao" class="aba"></section>
+  <section id="tab-atendimento" class="aba" hidden></section>
+ </div>
+
+ <!-- Página: detalhe do chamado -->
+ <section id="pagina-chamado" class="pagina-chamado" hidden>
+  <a id="m-voltar" class="voltar" href="#">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <span id="m-voltar-texto">Voltar para solicitações</span>
+  </a>
+  <div class="card">
+    <div class="card-head">
+      <h2 id="m-titulo" tabindex="-1"><span class="t-desk">Chamado</span><span class="t-mob" id="m-titulo-aluno"></span><small id="m-sub"></small></h2>
+    </div>
+    <div class="card-body">
+      <div class="campos">
+        <div class="campo campo-nome"><label>Nome</label><div class="valor" id="m-nome"></div></div>
+        <div class="campo"><label>CPF</label><div class="valor" id="m-cpf"></div></div>
+        <div class="campo"><label>E-mail</label><a class="valor link" id="m-email"></a></div>
+        <div class="campo"><label>Telefone</label><a class="valor link" id="m-telefone"></a></div>
+        <div class="campo"><label>Motivo</label><div class="valor" id="m-motivo"></div></div>
+        <div class="campo campo-status">
+          <label for="m-status">Status</label>
+          <select id="m-status"></select>
+        </div>
+      </div>
+
+      <div class="bloco-titulo"><h3>Descrição do aluno</h3></div>
+      <div class="descricao" id="m-descricao"></div>
+
+      <div class="bloco-titulo">
+        <h3>Histórico</h3>
+        <button id="m-add" class="add-btn" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo contato</button>
+      </div>
+      <ul class="historico" id="m-historico"></ul>
+    </div>
+  </div>
+  <!-- Mobile: ação principal fixa na parte de baixo da tela -->
+  <div class="barra-acao">
+    <button id="m-add-mobile" class="add-btn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo contato</button>
+  </div>
+ </section>
+</main>
+
+<!-- Menu de filtro (compartilhado por todos os funis) -->
+<div id="filtro-menu" class="filter-menu" role="menu" hidden></div>
+
+<!-- Modal: relatório do contato (novo ou leitura) -->
+<div id="rel-overlay" class="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rel-titulo">
+    <div class="modal-head">
+      <h2><span id="rel-titulo">Novo contato</span><small id="rel-sub"></small></h2>
+      <button id="rel-fechar" class="icon-btn" type="button" aria-label="Fechar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Modo novo: campo para escrever o relatório -->
+      <div id="rel-novo">
+        <label for="rel-campo">Relatório do atendimento</label>
+        <p class="ajuda">Resuma o que foi feito neste contato: com quem falou, por qual canal, o que foi combinado e os próximos passos.</p>
+        <textarea id="rel-campo" class="relatorio-campo" maxlength="2000"></textarea>
+        <div class="contador-chars"><span id="rel-chars">0</span>/2000</div>
+      </div>
+      <!-- Modo leitura: relatório salvo -->
+      <div id="rel-leitura" class="relatorio-texto" hidden></div>
+    </div>
+
+    <div id="rel-foot" class="modal-foot">
+      <button id="rel-salvar" class="btn-pri" type="button" disabled>Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+  // Dados de exemplo (fictícios) — substituir pela API do sistema
+  const solicitacoes = [
+    { horas: "02/12/2026 08:42", aluno: "Mariana Costa Ribeiro",   motivo: "Alteração de vencimento",                      atendente: "",       status: "Aberto" },
+    { horas: "02/12/2026 09:15", aluno: "Lucas Ferreira Lima",     motivo: "Divergência de percentual lançado",            atendente: "Ana Borges",  status: "Em atendimento" },
+    { horas: "02/12/2026 09:58", aluno: "Beatriz Alves Souza",     motivo: "Confirmação de lançamento de bolsa com a IE",  atendente: "",     status: "Aberto" },
+    { horas: "02/12/2026 10:21", aluno: "João Pedro Martins",      motivo: "Candidato sem vaga disponível",                atendente: "Ana Borges",       status: "Concluído" },
+    { horas: "02/12/2026 11:03", aluno: "Larissa Nogueira",        motivo: "Alterar período contratação",                  atendente: "Ana Borges",  status: "Concluído" },
+    { horas: "02/12/2026 11:47", aluno: "Rafael Gomes Araújo",     motivo: "Cancelamento de Parceria",                     atendente: "Ana Borges",     status: "Em atendimento" },
+    { horas: "02/12/2026 13:10", aluno: "Fernanda Duarte",         motivo: "Divergência de percentual lançado",            atendente: "",       status: "Aberto" },
+    { horas: "02/12/2026 14:26", aluno: "Gabriel Antunes Silva",   motivo: "Alteração de vencimento",                      atendente: "Cristiane Assis",  status: "Concluído" },
+    { horas: "02/12/2026 14:52", aluno: "Camila Rezende Moura",    motivo: "Candidato sem vaga disponível",                atendente: "",     status: "Aberto" },
+    { horas: "02/12/2026 15:08", aluno: "Pedro Henrique Castro",   motivo: "Confirmação de lançamento de bolsa com a IE",  atendente: "Ana Borges",       status: "Em atendimento" },
+    { horas: "02/12/2026 15:20", aluno: "Juliana Pires Barbosa",   motivo: "Alteração de vencimento",                      atendente: "",  status: "Aberto" },
+    { horas: "02/12/2026 15:37", aluno: "Thiago Mendes Rocha",     motivo: "Divergência de percentual lançado",            atendente: "Thainá Rocha",     status: "Concluído" },
+    { horas: "02/12/2026 15:49", aluno: "Isabela Cardoso",         motivo: "Cancelamento de Parceria",                     atendente: "",       status: "Aberto" },
+    { horas: "02/12/2026 16:02", aluno: "Vinícius Teixeira",       motivo: "Alterar período contratação",                  atendente: "Cristiane Assis",  status: "Em atendimento" },
+    { horas: "02/12/2026 16:15", aluno: "Amanda Lopes Vieira",     motivo: "Confirmação de lançamento de bolsa com a IE",  atendente: "",     status: "Aberto" },
+    { horas: "02/12/2026 16:31", aluno: "Bruno Carvalho Dias",     motivo: "Candidato sem vaga disponível",                atendente: "Ana Borges",       status: "Concluído" },
+    { horas: "02/12/2026 16:44", aluno: "Letícia Freitas Monteiro", motivo: "Divergência de percentual lançado",           atendente: "",  status: "Aberto" },
+    { horas: "02/12/2026 16:58", aluno: "Matheus Oliveira Prado",  motivo: "Alteração de vencimento",                      atendente: "Thainá Rocha",     status: "Em atendimento" },
+    { horas: "02/12/2026 17:10", aluno: "Natália Correia Santos",  motivo: "Alterar período contratação",                  atendente: "",       status: "Aberto" },
+    { horas: "02/12/2026 17:23", aluno: "Diego Almeida Ramos",     motivo: "Cancelamento de Parceria",                     atendente: "Cristiane Assis",  status: "Concluído" },
+    { horas: "02/12/2026 17:36", aluno: "Carolina Batista",        motivo: "Confirmação de lançamento de bolsa com a IE",  atendente: "Thainá Rocha",     status: "Em atendimento" },
+    { horas: "01/12/2026 15:42", aluno: "Eduardo Nunes Farias",    motivo: "Divergência de percentual lançado",            atendente: "",       status: "Aberto" },
+    { horas: "30/11/2026 16:20", aluno: "Sofia Machado Cunha",     motivo: "Candidato sem vaga disponível",                atendente: "",  status: "Aberto" },
+    { horas: "01/12/2026 10:05", aluno: "Gustavo Pereira Lins",    motivo: "Alteração de vencimento",                      atendente: "Thainá Rocha",     status: "Concluído" }
+  ];
+
+  const motivos = [
+    "Alteração de vencimento",
+    "Alterar período contratação",
+    "Cancelamento de Parceria",
+    "Candidato sem vaga disponível",
+    "Confirmação de lançamento de bolsa com a IE",
+    "Divergência de percentual lançado"
+  ];
+
+  // ---------- Regras de cada aba ----------
+  // Solicitação: todos os chamados, com os 3 status.
+  // Atendimento: só chamados que já entraram em atendimento (status "Em atendimento" ou "Concluído").
+  //   (apenas do usuário conectado), com status "Em atendimento" ou "Concluído".
+  // Usuário conectado (fictício) — virá do login do sistema
+  const USUARIO = "Ana Borges";
+  document.getElementById("u-nome").textContent = USUARIO;
+  document.getElementById("u-avatar").textContent = USUARIO.split(" ").map(p => p[0]).slice(0, 2).join("");
+
+  const ABAS = {
+    solicitacao: {
+      nome: "solicitações",
+      // Fila: só chamados que ninguém pegou ainda
+      inclui: s => s.status === "Aberto",
+      // [valor gravado no chamado, rótulo exibido]
+      status: [["Aberto", "Aberto"]]
+    },
+    atendimento: {
+      nome: "atendimentos",
+      // Só os chamados pegos pelo usuário conectado
+      inclui: s => s.status !== "Aberto" && s.atendente === USUARIO,
+      status: [["Em atendimento", "Em atendimento"], ["Concluído", "Concluído"]]
+    }
+  };
+  const rotuloStatus = (aba, valor) => (ABAS[aba].status.find(([v]) => v === valor) || [valor, valor])[1];
+  const classeStatus = rotulo => ({ "Aberto": "st-aberto", "Em atendimento": "st-atendimento", "Concluído": "st-concluido" })[rotulo] || "";
+
+  // Filtros guardados separadamente por aba
+  const filtros = {
+    solicitacao: { busca: "", motivo: "", status: "" },
+    atendimento: { busca: "", motivo: "", status: "" }
+  };
+  let abaAtual = "solicitacao";
+
+  // Busca sem diferenciar acentos e maiúsculas
+  const normalizar = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const esc = s => s.replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  // "dd/mm/aaaa hh:mm" -> Date, para ordenar por abertura
+  function paraData(horas) {
+    const [d, hm] = horas.split(" ");
+    const [dia, mes, ano] = d.split("/").map(Number);
+    const [h, m] = hm.split(":").map(Number);
+    return new Date(ano, mes - 1, dia, h, m);
+  }
+
+  // ---------- Monta a lista de cada aba a partir do mesmo modelo ----------
+  const ICONE_FUNIL = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>`;
+  const el = {}; // referências por aba
+
+  function montarAba(aba) {
+    const sec = document.getElementById("tab-" + aba);
+    sec.innerHTML = `
+      <div class="toolbar">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input data-ref="busca" type="search" placeholder="Buscar pelo nome do aluno" autocomplete="off" aria-label="Buscar pelo nome do aluno">
+        </div>
+        <button data-ref="btnMobile" class="filtro-mobile" type="button" aria-label="Filtrar" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL.replace(/15/g, "18")}</button>
+      </div>
+      <div data-ref="chips" class="chips"></div>
+      <div class="table-wrap" data-ref="wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Horas</th>
+              <th>Aluno</th>
+              <th><div class="th-filter">Motivo
+                <button data-ref="btnMotivo" class="filter-btn" type="button" aria-label="Filtrar por motivo" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
+              </div></th>
+              <th>Atendente</th>
+              <th><div class="th-filter">Status
+                <button data-ref="btnStatus" class="filter-btn" type="button" aria-label="Filtrar por status" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
+              </div></th>
+            </tr>
+          </thead>
+          <tbody data-ref="tbody"></tbody>
+        </table>
+        <div data-ref="vazio" class="empty" hidden></div>
+      </div>
+      <div class="footer" data-ref="contador"></div>`;
+
+    const r = {};
+    sec.querySelectorAll("[data-ref]").forEach(n => r[n.dataset.ref] = n);
+    el[aba] = r;
+
+    r.busca.addEventListener("input", () => { filtros[aba].busca = r.busca.value; render(aba); });
+    r.btnMotivo.addEventListener("click", e => alternarMenu(e, r.btnMotivo, aba, ["motivo"]));
+    r.btnStatus.addEventListener("click", e => alternarMenu(e, r.btnStatus, aba, ["status"]));
+    const temFiltroStatus = ABAS[aba].status.length > 1;
+    r.btnStatus.hidden = !temFiltroStatus;
+    r.btnMobile.addEventListener("click", e => alternarMenu(e, r.btnMobile, aba, temFiltroStatus ? ["motivo", "status"] : ["motivo"]));
+    r.chips.addEventListener("click", e => {
+      const b = e.target.closest("button[data-limpar]");
+      if (b) { filtros[aba][b.dataset.limpar] = ""; render(aba); }
+    });
+    r.tbody.addEventListener("click", e => {
+      const tr = e.target.closest("tr[data-i]");
+      if (!tr) return;
+      rolagem[aba] = r.wrap.scrollTop;
+      if (aba === "solicitacao") {
+        // Abrir um chamado da fila = pegar: ele sai da Solicitação e vai para o Atendimento do usuário
+        pegarChamado(Number(tr.dataset.i));
+        veioDaLista = false;
+        location.hash = `atendimento/${tr.dataset.i}`;
+        mostrarToast("Chamado movido para seus atendimentos.");
+      } else {
+        veioDaLista = true;
+        location.hash = `${aba}/${tr.dataset.i}`;
+      }
+    });
+    r.wrap.addEventListener("scroll", fecharMenu);
+  }
+
+  function render(aba) {
+    const f = filtros[aba];
+    const r = el[aba];
+    const termo = normalizar(f.busca.trim());
+
+    const lista = solicitacoes
+      .filter(ABAS[aba].inclui)
+      .filter(s =>
+        (!termo || normalizar(s.aluno).includes(termo)) &&
+        (!f.motivo || s.motivo === f.motivo) &&
+        (!f.status || s.status === f.status))
+      .sort((a, b) => paraData(a.horas) - paraData(b.horas)); // fila: quem abriu primeiro fica no topo
+
+    r.tbody.innerHTML = lista.map(s => {
+      const rotulo = rotuloStatus(aba, s.status);
+      return `
+      <tr data-i="${solicitacoes.indexOf(s)}">
+        <td class="c-horas">${esc(s.horas)}</td>
+        <td class="c-aluno">${esc(s.aluno)}</td>
+        <td class="c-motivo">${esc(s.motivo)}</td>
+        <td class="c-atendente">${s.atendente ? esc(s.atendente) : '<span class="sem-atendente">—</span>'}</td>
+        <td class="c-status"><span class="status ${classeStatus(rotulo)}">${esc(rotulo)}</span></td>
+      </tr>`;
+    }).join("");
+
+    const total = solicitacoes.filter(ABAS[aba].inclui).length;
+    r.vazio.hidden = lista.length > 0;
+    r.vazio.textContent = `Nenhum chamado encontrado em ${ABAS[aba].nome}.`;
+    r.contador.textContent = `${lista.length} de ${total} ${ABAS[aba].nome}`;
+
+    // Indicadores de filtro ativo
+    r.btnMotivo.classList.toggle("on", !!f.motivo);
+    r.btnStatus.classList.toggle("on", !!f.status);
+    r.btnMobile.classList.toggle("on", !!(f.motivo || f.status));
+    const chips = [];
+    if (f.motivo) chips.push(["motivo", `Motivo: ${f.motivo}`]);
+    if (f.status) chips.push(["status", `Status: ${rotuloStatus(aba, f.status)}`]);
+    r.chips.innerHTML = chips.map(([chave, texto]) => `
+      <div class="chip"><span>${esc(texto)}</span>
+        <button type="button" data-limpar="${chave}" aria-label="Limpar filtro de ${chave}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button></div>`).join("");
+    r.chips.classList.toggle("ativo", chips.length > 0);
+  }
+  const renderTudo = () => Object.keys(ABAS).forEach(render);
+
+  // ---------- Menu de filtro (um só, reaproveitado por todos os funis) ----------
+  const filtroMenu = document.getElementById("filtro-menu");
+  let ancoraMenu = null;
+  let menuCtx = null; // { aba, chaves }
+
+  function opcoesDe(aba, chave) {
+    return chave === "motivo"
+      ? [["", "Todos os motivos"], ...motivos.map(m => [m, m])]
+      : [["", "Todos os status"], ...ABAS[aba].status];
+  }
+  function montarMenu(aba, chaves) {
+    filtroMenu.innerHTML = chaves.map((chave, n) => {
+      const titulo = chaves.length > 1 ? `<div class="grupo">${chave === "motivo" ? "Motivo" : "Status"}</div>` : "";
+      const itens = opcoesDe(aba, chave).map(([valor, rotulo], k) =>
+        (k === 1 ? "<hr>" : "") +
+        `<button type="button" role="menuitemradio" aria-checked="${valor === filtros[aba][chave]}" data-chave="${chave}" data-valor="${esc(valor)}" class="${valor === filtros[aba][chave] ? "sel" : ""}">${esc(rotulo)}</button>`
+      ).join("");
+      return (n > 0 ? "<hr>" : "") + titulo + itens;
+    }).join("");
+  }
+  function abrirMenu(ancora, aba, chaves) {
+    menuCtx = { aba, chaves };
+    montarMenu(aba, chaves);
+    ancoraMenu = ancora;
+    filtroMenu.hidden = false;
+    const r = ancora.getBoundingClientRect();
+    const largura = filtroMenu.offsetWidth;
+    filtroMenu.style.top = (r.bottom + 6) + "px";
+    filtroMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - largura - 8)) + "px";
+    ancora.setAttribute("aria-expanded", "true");
+  }
+  function fecharMenu() {
+    filtroMenu.hidden = true;
+    if (ancoraMenu) ancoraMenu.setAttribute("aria-expanded", "false");
+    ancoraMenu = null;
+    menuCtx = null;
+  }
+  function alternarMenu(e, ancora, aba, chaves) {
+    e.stopPropagation();
+    const mesmo = ancoraMenu === ancora;
+    fecharMenu();
+    if (!mesmo) abrirMenu(ancora, aba, chaves);
+  }
+  filtroMenu.addEventListener("click", e => {
+    const b = e.target.closest("button[data-chave]");
+    if (!b || !menuCtx) return;
+    const { aba } = menuCtx;
+    filtros[aba][b.dataset.chave] = b.dataset.valor;
+    fecharMenu();
+    render(aba);
+  });
+  document.addEventListener("click", e => { if (!filtroMenu.contains(e.target)) fecharMenu(); });
+  window.addEventListener("resize", fecharMenu);
+  window.addEventListener("scroll", fecharMenu, { passive: true });
+
+  // ---------- Abas ----------
+  function ativarAba(aba) {
+    abaAtual = aba;
+    document.querySelectorAll(".tab").forEach(b => {
+      const ativo = b.dataset.tab === aba;
+      b.classList.toggle("active", ativo);
+      b.setAttribute("aria-selected", ativo);
+    });
+    Object.keys(ABAS).forEach(a => document.getElementById("tab-" + a).hidden = a !== aba);
+    fecharMenu();
+  }
+  document.querySelectorAll(".tab").forEach(btn =>
+    btn.addEventListener("click", () => location.replace("#" + btn.dataset.tab)));
+
+  Object.keys(ABAS).forEach(aba => { montarAba(aba); render(aba); });
+
+  // ---------- Página do chamado ----------
+  // Dados cadastrais e textos de exemplo (fictícios) — virão da API
+  const descricoes = {
+    "Alteração de vencimento": "Olá, boa tarde. Gostaria de solicitar a alteração da data de vencimento da minha mensalidade. Hoje o boleto vence todo dia 5, mas meu salário só cai no dia 10, e por isso já paguei duas parcelas com atraso e juros.\n\nConversei com a secretaria da faculdade e eles disseram que a alteração precisa ser solicitada pelo Educa Mais Brasil, já que a bolsa foi contratada por vocês. Se possível, gostaria de passar o vencimento para o dia 15.\n\nFico no aguardo, obrigado(a).",
+    "Alterar período contratação": "Contratei a bolsa para o período noturno, mas fui transferido(a) de turno no trabalho e agora só consigo estudar pela manhã. A faculdade tem o mesmo curso no matutino com vaga, mas disseram que preciso alterar a contratação com vocês antes de fazer a troca.\n\nQuero saber se o percentual da bolsa continua o mesmo no novo turno e se há alguma taxa para essa mudança. As aulas começam na próxima semana, então preciso de um retorno com urgência.",
+    "Cancelamento de Parceria": "Recebi um comunicado informando que a parceria entre a minha escola e o Educa Mais Brasil foi encerrada. Estou com a bolsa ativa e meu filho está no meio do ano letivo.\n\nPreciso entender o que acontece com o desconto a partir do próximo mês: a escola vai manter o valor até o fim do ano? Vou precisar pagar a mensalidade cheia? Não recebi nenhuma orientação da escola sobre isso.",
+    "Candidato sem vaga disponível": "Fiz a inscrição e paguei a taxa da bolsa, mas quando fui à instituição fazer a matrícula fui informado(a) de que não há mais vagas para o curso no turno que escolhi.\n\nGostaria de saber se posso trocar para outra unidade próxima ou outro turno mantendo o mesmo percentual, ou se terei o reembolso do valor pago. Já tentei falar pelo chat, mas não consegui resposta.",
+    "Confirmação de lançamento de bolsa com a IE": "Fiz a matrícula há 15 dias, mas o boleto que recebi da faculdade veio com o valor integral, sem o desconto da bolsa. A secretaria disse que ainda não recebeu a confirmação do Educa Mais Brasil.\n\nPeço que confirmem com a instituição o lançamento da bolsa para que o boleto seja reemitido com o valor correto antes do vencimento.",
+    "Divergência de percentual lançado": "A bolsa que contratei pelo site é de 50%, mas a escola lançou apenas 30% de desconto no boleto. Quando fui questionar, informaram que o percentual de 50% não está mais disponível.\n\nTenho o comprovante da contratação com o percentual de 50% e não aceito a redução. Peço que verifiquem junto à escola e regularizem o valor, pois já tenho a próxima mensalidade para pagar."
+  };
+  // Relatórios de exemplo de cada contato (min = minutos após a abertura do chamado)
+  const historicoModelo = [
+    { min: 150, texto: "Recebi o retorno da instituição por e-mail. O setor financeiro confirmou o ajuste solicitado e informou que o novo boleto, já com o valor corrigido, será enviado ao aluno em até 2 dias úteis.\n\nLiguei para o aluno e expliquei o prazo. Ficou combinado que, se o boleto não chegar até lá, ele entra em contato pelo WhatsApp para acompanharmos." },
+    { min: 70,  texto: "Enviei e-mail para o setor financeiro da instituição pedindo a verificação do caso, com o comprovante de contratação e o boleto do aluno em anexo.\n\nAvisei o aluno pelo WhatsApp que o caso foi encaminhado e que a instituição costuma responder em até 2 dias úteis. Aguardando retorno da IE." },
+    { min: 25,  texto: "Primeiro contato por telefone. Confirmei os dados cadastrais (nome, CPF e e-mail) e entendi a solicitação: o valor informado pela instituição não corresponde ao que foi contratado pelo site.\n\nPedi o comprovante da contratação e o boleto recebido. O aluno enviou os documentos por e-mail durante a ligação." }
+  ];
+
+  function dadosAluno(s, i) {
+    const n = (i + 1) * 7919;
+    const d = k => String((n * (k + 3)) % 10);
+    const cpf = `${d(1)}${d(2)}${d(3)}.${d(4)}${d(5)}${d(6)}.${d(7)}${d(8)}${d(9)}-${d(10)}${d(11)}`;
+    const partes = normalizar(s.aluno).split(" ");
+    const email = `${partes[0]}.${partes[partes.length - 1]}@email.com`;
+    const ddd = ["71", "11", "21", "31", "81", "74"][i % 6];
+    const telefone = `(${ddd}) 9${d(2)}${d(4)}${d(6)}${d(8)}-${d(1)}${d(3)}${d(5)}${d(7)}`;
+    return { cpf, email, telefone };
+  }
+
+  const paginaLista = document.getElementById("pagina-lista");
+  const paginaChamado = document.getElementById("pagina-chamado");
+  const mStatus = document.getElementById("m-status");
+  let atual = null;
+  let abaDoChamado = "solicitacao"; // de qual aba o chamado foi aberto
+  const rolagem = { solicitacao: 0, atendimento: 0 };
+  let veioDaLista = false;
+
+  function abrirChamado(i, aba) {
+    const s = solicitacoes[i];
+    atual = s;
+    abaDoChamado = aba;
+    const a = dadosAluno(s, i);
+    document.getElementById("m-voltar-texto").textContent = `Voltar para ${ABAS[aba].nome}`;
+    document.getElementById("m-sub").textContent = `Aberto em ${s.horas} · Atendente: ${s.atendente}`;
+    document.getElementById("m-nome").textContent = s.aluno;
+    document.getElementById("m-cpf").textContent = a.cpf;
+    document.getElementById("m-titulo-aluno").textContent = s.aluno;
+    const mEmail = document.getElementById("m-email");
+    mEmail.textContent = a.email;
+    mEmail.href = "mailto:" + a.email;
+    const mTel = document.getElementById("m-telefone");
+    mTel.textContent = a.telefone;
+    mTel.href = "tel:+55" + a.telefone.replace(/\D/g, "");
+    document.getElementById("m-motivo").textContent = s.motivo;
+    // As opções de status dependem da aba de origem
+    mStatus.innerHTML = ABAS[aba].status.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
+    mStatus.value = s.status;
+    document.getElementById("m-descricao").textContent = descricoes[s.motivo] || "";
+    if (!s.historico) {
+      const inicio = paraData(s.horas).getTime();
+      s.historico = historicoModelo.map(h => ({
+        quando: new Date(inicio + h.min * 60000),
+        texto: h.texto,
+        autor: s.atendente
+      }));
+    }
+    renderHistorico();
+    fecharRelatorio(true);
+    fecharMenu();
+    paginaLista.hidden = true;
+    paginaChamado.hidden = false;
+    document.title = `${s.aluno} · Chamados`;
+    window.scrollTo(0, 0);
+    document.getElementById("m-titulo").focus();
+  }
+  function mostrarLista(aba) {
+    atual = null;
+    fecharRelatorio(true);
+    ativarAba(aba);
+    paginaChamado.hidden = true;
+    paginaLista.hidden = false;
+    document.title = "Chamados · Grupo Edu";
+    el[aba].wrap.scrollTop = rolagem[aba];
+  }
+
+  // Navegação pelo endereço: #solicitacao, #atendimento, #solicitacao/N, #atendimento/N
+  function rotear() {
+    const h = location.hash.replace(/^#/, "");
+    const m = h.match(/^(solicitacao|atendimento|chamado)\/(\d+)$/);
+    if (m && solicitacoes[Number(m[2])]) {
+      const i = Number(m[2]);
+      if (m[1] !== "atendimento") {
+        // Link antigo/direto para um chamado da fila: pega e leva para o Atendimento
+        if (solicitacoes[i].status === "Aberto") pegarChamado(i);
+        location.replace(`#atendimento/${i}`);
+        return;
+      }
+      abrirChamado(i, "atendimento");
+    } else {
+      mostrarLista(h === "atendimento" ? "atendimento" : "solicitacao");
+    }
+  }
+  window.addEventListener("hashchange", rotear);
+
+  // Atribui o chamado ao usuário conectado e o coloca em atendimento
+  function pegarChamado(i) {
+    const s = solicitacoes[i];
+    s.atendente = USUARIO;
+    s.status = "Em atendimento";
+    s.historico = s.historico || []; // acabou de ser pego: ainda sem contatos
+    renderTudo();
+  }
+
+  // Se o chamado foi aberto pela lista, "Voltar" desfaz a navegação; se veio de um link direto, vai para a aba de origem
+  document.getElementById("m-voltar").addEventListener("click", e => {
+    e.preventDefault();
+    if (veioDaLista) { veioDaLista = false; history.back(); }
+    else location.hash = abaDoChamado;
+  });
+
+  // Alterar status atualiza as duas abas
+  mStatus.addEventListener("change", () => {
+    if (!atual) return;
+    atual.status = mStatus.value;
+    renderTudo();
+  });
+
+  // ---------- Histórico ----------
+  const doisDig = n => String(n).padStart(2, "0");
+  const fmtData = d => `${doisDig(d.getDate())}/${doisDig(d.getMonth() + 1)}`;
+  const fmtHora = d => `${doisDig(d.getHours())}:${doisDig(d.getMinutes())}`;
+
+  function renderHistorico() {
+    // Mais recente no topo, mais antigo embaixo
+    const itens = atual.historico.slice().sort((a, b) => b.quando - a.quando);
+    if (!itens.length) {
+      document.getElementById("m-historico").innerHTML = '<li class="vazio-hist">Nenhum contato registrado ainda. Use “Novo contato” para registrar o primeiro.</li>';
+      return;
+    }
+    document.getElementById("m-historico").innerHTML = itens.map(h => `
+      <li data-h="${atual.historico.indexOf(h)}" tabindex="0" role="button" title="Ver relatório completo">
+        <div class="data">${fmtData(h.quando)}<small>${fmtHora(h.quando)}</small></div>
+        <div><div class="resumo">${esc(h.texto)}</div><div class="autor">${esc(h.autor)}</div></div>
+      </li>`).join("");
+  }
+  const listaHistorico = document.getElementById("m-historico");
+  const abrirItem = li => abrirRelatorio(atual.historico[Number(li.dataset.h)]);
+  listaHistorico.addEventListener("click", e => {
+    const li = e.target.closest("li[data-h]");
+    if (li) abrirItem(li);
+  });
+  listaHistorico.addEventListener("keydown", e => {
+    const li = e.target.closest("li[data-h]");
+    if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); abrirItem(li); }
+  });
+
+  // ---------- Modal do relatório ----------
+  const relOverlay = document.getElementById("rel-overlay");
+  const relCampo = document.getElementById("rel-campo");
+  const relSalvar = document.getElementById("rel-salvar");
+  let relModo = null;      // "novo" ou "leitura"
+  let focoAnterior = null; // devolve o foco ao fechar
+
+  // registro = undefined abre um novo contato; com registro mostra o relatório salvo
+  function abrirRelatorio(registro) {
+    focoAnterior = document.activeElement;
+    relModo = registro ? "leitura" : "novo";
+    const leitura = relModo === "leitura";
+    document.getElementById("rel-titulo").textContent = leitura ? "Contato" : "Novo contato";
+    document.getElementById("rel-sub").textContent = leitura
+      ? `${fmtData(registro.quando)} às ${fmtHora(registro.quando)} · ${registro.autor}`
+      : atual.aluno;
+    document.getElementById("rel-novo").hidden = leitura;
+    document.getElementById("rel-foot").hidden = leitura;
+    const caixa = document.getElementById("rel-leitura");
+    caixa.hidden = !leitura;
+    caixa.textContent = leitura ? registro.texto : "";
+    if (!leitura) { relCampo.value = ""; atualizarContador(); }
+    relOverlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    (leitura ? document.getElementById("rel-fechar") : relCampo).focus();
+  }
+  // forcar = true fecha sem perguntar (ex.: ao trocar de página)
+  function fecharRelatorio(forcar) {
+    if (relOverlay.hidden) return;
+    if (!forcar && relModo === "novo" && relCampo.value.trim() &&
+        !confirm("Descartar o relatório que ainda não foi salvo?")) return;
+    relOverlay.hidden = true;
+    relModo = null;
+    document.body.style.overflow = "";
+    if (focoAnterior && document.contains(focoAnterior)) focoAnterior.focus();
+  }
+  function atualizarContador() {
+    document.getElementById("rel-chars").textContent = relCampo.value.length;
+    relSalvar.disabled = !relCampo.value.trim();
+  }
+
+  document.getElementById("m-add").addEventListener("click", () => abrirRelatorio());
+  document.getElementById("m-add-mobile").addEventListener("click", () => abrirRelatorio());
+  document.getElementById("rel-fechar").addEventListener("click", () => fecharRelatorio());
+  relOverlay.addEventListener("click", e => { if (e.target === relOverlay) fecharRelatorio(); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (!filtroMenu.hidden) fecharMenu();
+    else if (!relOverlay.hidden) fecharRelatorio();
+  });
+  relCampo.addEventListener("input", atualizarContador);
+
+  relSalvar.addEventListener("click", () => {
+    const texto = relCampo.value.trim();
+    if (!texto) return;
+    atual.historico.push({ quando: new Date(), texto, autor: atual.atendente });
+    relCampo.value = "";
+    fecharRelatorio(true);
+    renderHistorico();
+    mostrarToast("Contato salvo no histórico.");
+  });
+
+  let toastTimer;
+  function mostrarToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+  }
+
+  // Abre a página certa conforme o endereço
+  rotear();
+</script>
+</body>
+</html>
