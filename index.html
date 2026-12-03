@@ -223,12 +223,13 @@
   .st-atendimento { background: #fff2dd; color: #a15c00; }
   .st-concluido   { background: #e1f5e8; color: #1e7a3d; }
 
-  /* Coluna de ações (última, à direita) */
-  th.c-acoes, td.c-acoes { width: 1%; padding-left: 4px; padding-right: 12px; text-align: right; }
-  td.c-acoes { padding-top: 0; padding-bottom: 0; height: 45px; } /* mesma altura com ou sem botão */
+  /* Atendente + botão de transferir, à direita do nome */
+  /* ícone colado à direita do nome do atendente */
+  .atd { display: flex; align-items: center; gap: 4px; }
   .acao-btn {
-    display: inline-grid; place-items: center;
-    width: 32px; height: 32px;
+    display: inline-grid; place-items: center; flex: none;
+    width: 30px; height: 30px;
+    margin: -6px 0; /* não aumenta a altura da linha */
     border: 1px solid transparent; border-radius: 8px;
     background: transparent; color: var(--muted);
     cursor: pointer;
@@ -470,10 +471,10 @@
     td.c-aluno   { grid-column: 1; grid-row: 1; font-size: 15px; }
     td.c-status  { grid-column: 2; grid-row: 1; }
     td.c-motivo  { grid-column: 1 / -1; grid-row: 2; }
-    tr:has(td.c-acoes button) td.c-motivo { grid-column: 1; }
-    td.c-acoes   { grid-column: 2; grid-row: 2; width: auto; padding: 0; justify-self: end; align-self: center; }
-    td.c-acoes:empty { display: none; }
-    .acao-btn { width: 40px; height: 40px; border-color: var(--border); }
+    .atd { justify-content: flex-end; gap: 8px; }
+    td.c-status { justify-self: end; }   /* badge continua encostado à direita mesmo com o botão na coluna */
+    td.c-horas  { align-self: center; }  /* data alinhada ao nome do atendente + botão */
+    .acao-btn { width: 36px; height: 36px; margin: -8px 0; border-color: var(--border); }
     td.c-horas   { grid-column: 1; grid-row: 3; color: var(--muted); font-size: 13px; }
     td.c-atendente { grid-column: 2; grid-row: 3; color: var(--muted); font-size: 13px; text-align: right; }
     td.c-atendente:has(.sem-atendente) { display: none; } /* sem atendente: não mostra o traço no cartão */
@@ -759,9 +760,7 @@
               </div>` : "Atendente"}</th>
               <th><div class="th-filter">Status
                 <button data-ref="btnStatus" class="filter-btn" type="button" aria-label="Filtrar por status" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
-              </div></th>
-              ${cfg.transferir ? '<th class="c-acoes"><span class="sr-only">Ações</span></th>' : ""}
-            </tr>
+              </div></th>            </tr>
           </thead>
           <tbody data-ref="tbody"></tbody>
         </table>
@@ -825,18 +824,18 @@
     r.tbody.innerHTML = lista.map(s => {
       const i = solicitacoes.indexOf(s);
       const rotulo = rotuloStatus(aba, s.status);
-      // Transferência disponível em todos os chamados da aba (em atendimento e concluídos)
-      const acao = cfg.transferir
-        ? `<td class="c-acoes"><button type="button" class="acao-btn" data-transferir="${i}" title="Transferir chamado" aria-label="Transferir chamado de ${esc(s.aluno)}">${ICONE_TRANSFERIR}</button></td>`
-        : "";
+      // Transferência disponível em todos os chamados da aba (em atendimento e concluídos), à direita do nome do atendente
+      const nomeAtd = s.atendente ? esc(s.atendente) : '<span class="sem-atendente">—</span>';
+      const atendente = cfg.transferir
+        ? `<div class="atd"><span>${nomeAtd}</span><button type="button" class="acao-btn" data-transferir="${i}" title="Transferir chamado" aria-label="Transferir chamado de ${esc(s.aluno)}">${ICONE_TRANSFERIR}</button></div>`
+        : nomeAtd;
       return `
       <tr data-i="${i}">
         <td class="c-horas">${esc(s.horas)}</td>
         <td class="c-aluno">${esc(s.aluno)}</td>
         <td class="c-motivo">${esc(s.motivo)}</td>
-        <td class="c-atendente">${s.atendente ? esc(s.atendente) : '<span class="sem-atendente">—</span>'}</td>
+        <td class="c-atendente">${atendente}</td>
         <td class="c-status"><span class="status ${classeStatus(rotulo)}">${esc(rotulo)}</span></td>
-        ${acao}
       </tr>`;
     }).join("");
 
