@@ -52,6 +52,42 @@
   main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
   [hidden] { display: none !important; }
 
+  .login {
+    max-width: 380px;
+    margin: clamp(16px, 8vh, 72px) auto 0;
+    padding: clamp(20px, 5vw, 28px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .login h2 { margin: 0 0 24px; font-size: 22px; }
+  .login form { display: grid; gap: 16px; }
+  .login-campo { display: grid; gap: 6px; }
+  .login label { font-weight: 600; }
+  .login input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+  }
+  .login input:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .login .btn-pri { width: 100%; min-height: 44px; margin-top: 4px; }
+
+  .sair-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-left: 4px; padding: 6px 10px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); color: var(--muted);
+    font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+  }
+  .sair-btn:hover { color: var(--primary); background: var(--row-hover); }
+
   /* ---------- Abas ---------- */
   .tabs {
     display: flex;
@@ -438,14 +474,26 @@
   }
 
   /* =========================================================
-     Mobile (até 640px)
+     Tablet (721px a 980px): tabela cabe sem rolagem lateral
      ========================================================= */
-  @media (max-width: 640px) {
+  @media (min-width: 721px) and (max-width: 980px) {
+    main { padding: 24px 16px; }
+    th, td { padding: 12px 10px; }
+    td.c-aluno, td.c-motivo { white-space: normal; min-width: 120px; }
+    td.c-horas { white-space: normal; width: 90px; }
+  }
+
+  /* =========================================================
+     Mobile (até 720px: lista em cartões)
+     ========================================================= */
+  @media (max-width: 720px) {
     header { padding: 12px 16px; }
     .logo { height: 16px; }
     header h1 { font-size: 15px; padding-left: 10px; }
     .h1-extra { display: none; }
     .u-nome { display: none; }
+    .sair-btn span { display: none; } /* só o ícone no celular */
+    .sair-btn { padding: 7px; }
     main { padding: 16px 16px 32px; }
 
     /* Abas ocupam a largura toda */
@@ -529,12 +577,33 @@
 <header>
   <img class="logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOYAAAAYCAMAAADZLHHgAAAAb1BMVEUAAAD3lSH3lCD4lSD7mSD3lSD0kiD2lSD3lSD2lSH/kiD4lSD4liD3lSH3lCD2lSD4lSD3lSD4lSD3lSL3kyBaWqf3jyBaWqf7liD3lSBaWqj1kyJaW6dYW6dVW6VZW6daXKj1lCFYWKf3lSFaW6eOKyabAAAAI3RSTlMA379/H59gP7/vEG+Pv08wX6/Pn0CfIIA/YF+A2iAQv2+gQLuDObwAAAQ8SURBVFjDtZjbYtsgDIaNDXY5GHxo0y7bukP2/s84sAwSkMTt1v43AxULfUI2yhplWirVNJlp4g1I+4ludnE/MftY6ZldLrI1vKHiohWquS89x23mziWr0gKMxhbrnWinzPBoFsZYq3nc1DsUKo0a1HrJFNx01MC+wrrRj1sY7iv2nVha6leigrm7T/nlQhWTYiXZ3GWZCz4HQr2UW9sw3p7pw4gk/lJjitz09R6mpSsXhXkOc5ljvZ7P5984zdKJ3llmHMq0CJxKsm5tEtzwBkybMFH6NibPg+qKIhkyzOc/Xj9KTNSU8oaSpPCXzMBlHuQx5voS5ZqI2fmZNSx5rjETDZs4f1nzoADfFJhBBaaZvDRLx6k3j9obV5ZnzmEy0taL39r1AVgeY3Y4jZgMhqclZqrGjDQM2AyNweJZHGDu+0Ck0egKI26AQYTxTN4Q94+Y6EHcwnQETUlyfCu+WoeYyJCMHI0YK8tS56h7wdj8r6eJztsbmFBh8cR+FcjhSfEeTEkxU6yOJFwGnxoxbYP6H0zAY7cwMdD6qlgCq1RHmLBAQTYLTA2YWCDiMUXBoWjfg2n4pquY821MXInCh/T2yHSEOXZeRkJ8BeZCiwUuTZksDL5Vg1NvwkS11zDFPcz5OiaHU9Dxke/PT0HfNsynTWfwUt9G+AlSBoIiNQvh6PI6WgQ/xkS9G3O8jvkFzCp+MIAv17nENMQ1a73kpapZHz6GMWZPqzdjLh+FOZKvs/aHiXCoJ8TMuq36iEEM3gAFdVwvbY8xJdvkPqhoOWwGy9oDzFYEsTDUVexSk+YR8EbCftIPi8S28HO+tOVK1fc9x5rF2F7/3Claso2sME/YPKYuCQYo5XrooT4XU9IuZU4hD152P6Pn+uX88Uox8YoE48C5yZtFGZxzL43x592u/C9MSdqDBYlIe8CLN5IXPzyO2gMsSksuFCWpb1u8sfCDUmeeDjHNbUwX/y7KO2yJwWnyRnZQs5nUmzEnggkpbPEipmLAIQ8wXY7ZFpiwE/7QsnHXlXgVqamDpSZusRSY3V3MgTTBA8VsGP5ZXQoNmH9MO8W05ACSs1n3IJsCZsLbjNyG204wnBy3I34eOjAO3K5xJYfvJyiWfI2Jv7nCS2ySS8Ts0wlAgSwPoD11Y4yH99tQIGaMQuoBxIEJNUABZZowqPKMlKxWdikHGPR1TEcfrXtaALEwKj6KsoqSnRCzah5kc5I10lwC1bfxiu8UqsMCon/uakwMGCVPBeZjViAiK4KhvGEtbQ+qs/JVzOjcYjcJYrYB0ZVS45Hg45uR5980Rqr2Z4l5GvPjSJgqpgG82hQZ7pD/b9viaE8LY8q1hW/mh13zXm3KdsJPhRkaKrsujLFZq9rYGjCqFb14We9FN5Hzyauheun2rUWkcH5i0hh8ncK/+JDxUxe3Dj2ciFEqulD1JmLpv/wPNkL5+wQJAAAAAElFTkSuQmCC" alt="Educa Mais Brasil">
   <h1><span class="h1-extra">Sistema Interno · </span>Chamados</h1>
-  <div class="usuario" title="Usuário conectado"><span class="avatar" id="u-avatar"></span><span class="u-nome" id="u-nome"></span></div>
+  <div class="usuario" id="usuario-conectado" hidden>
+    <span class="avatar" id="u-avatar" title="Usuário conectado"></span><span class="u-nome" id="u-nome"></span>
+    <button id="btn-sair" class="sair-btn" type="button" title="Sair do sistema" aria-label="Sair">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      <span>Sair</span>
+    </button>
+  </div>
 </header>
 
 <main>
+ <section id="pagina-login" class="login" aria-labelledby="login-titulo">
+  <h2 id="login-titulo">Login</h2>
+  <form id="login-form">
+    <div class="login-campo">
+      <label for="login-usuario">Usuário</label>
+      <input id="login-usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+    </div>
+    <div class="login-campo">
+      <label for="login-senha">Senha</label>
+      <input id="login-senha" type="password" autocomplete="current-password">
+    </div>
+    <button class="btn-pri" type="submit">Entrar</button>
+  </form>
+ </section>
+
  <!-- Página: lista de chamados (home) com as abas Solicitação e Atendimento -->
- <div id="pagina-lista">
+ <div id="pagina-lista" hidden>
   <div class="tabs" role="tablist">
     <button class="tab active" role="tab" aria-selected="true" data-tab="solicitacao">Solicitação</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="atendimento">Atendimento</button>
@@ -679,10 +748,9 @@
   // Solicitação: todos os chamados, com os 3 status.
   // Atendimento: chamados que já entraram em atendimento ("Em atendimento" ou "Concluído"),
   //   de toda a equipe; abre filtrado no usuário conectado e o funil de Atendente troca a visão.
-  // Usuário conectado (fictício) — virá do login do sistema
-  const USUARIO = "Ana Borges";
-  document.getElementById("u-nome").textContent = USUARIO;
-  document.getElementById("u-avatar").textContent = USUARIO.split(" ").map(p => p[0]).slice(0, 2).join("");
+  // Usuário conectado: preenchido no login (nome do atendente).
+  // Protótipo: o login aceita qualquer coisa; no sistema real ele é validado pelo servidor.
+  let USUARIO = null;
 
   const ABAS = {
     solicitacao: {
@@ -710,10 +778,12 @@
   const classeStatus = rotulo => ({ "Aberto": "st-aberto", "Em atendimento": "st-atendimento", "Concluído": "st-concluido" })[rotulo] || "";
 
   // Filtros guardados separadamente por aba
-  const filtros = {
+  // Padrão ao entrar: Atendimento abre em "meus atendimentos em andamento"
+  const filtrosPadrao = () => ({
     solicitacao: { busca: "", motivo: "", status: "", atendente: "" },
-    atendimento: { busca: "", motivo: "", status: "Em atendimento", atendente: USUARIO } // abre em "meus atendimentos em andamento"
-  };
+    atendimento: { busca: "", motivo: "", status: "Em atendimento", atendente: USUARIO || "" }
+  });
+  const filtros = filtrosPadrao();
   const ROTULO_FILTRO = { motivo: "Motivo", status: "Status", atendente: "Atendente" };
   let abaAtual = "solicitacao";
 
@@ -1021,9 +1091,78 @@
     el[aba].wrap.scrollTop = rolagem[aba];
   }
 
+  // ---------- Login / sair ----------
+  // Protótipo: qualquer usuário e senha (até em branco) entram. Se o usuário digitado
+  // lembrar um atendente (ex.: "thaina" ou "thaina.rocha"), entra como ele; senão, como o
+  // primeiro da equipe. O login é sempre a página de entrada: nada fica salvo, então abrir
+  // ou recarregar a página volta para ele; ao entrar, abre a aba Solicitação.
+  const paginaLogin = document.getElementById("pagina-login");
+  const loginForm = document.getElementById("login-form");
+  const loginUsuario = document.getElementById("login-usuario");
+  const usuarioConectado = document.getElementById("usuario-conectado");
+
+  function atendentePorTexto(texto) {
+    const t = normalizar(texto).replace(/[^a-z]/g, "");
+    return (t && ATENDENTES.find(a => {
+      const n = normalizar(a).split(" ");
+      return t === n.join("") || t === n[0];
+    })) || ATENDENTES[0];
+  }
+
+  // Define quem está conectado e volta os filtros ao padrão dessa pessoa
+  function conectar(nome) {
+    USUARIO = nome || null;
+    document.getElementById("u-nome").textContent = USUARIO || "";
+    document.getElementById("u-avatar").textContent = USUARIO ? iniciais(USUARIO) : "";
+    const padrao = filtrosPadrao();
+    Object.keys(filtros).forEach(aba => {
+      Object.assign(filtros[aba], padrao[aba]);
+      const busca = el[aba] && el[aba].busca;
+      if (busca) busca.value = "";
+      rolagem[aba] = 0;
+    });
+    renderTudo();
+  }
+  // Limpa o #endereço sem disparar navegação (alguns ambientes bloqueiam; segue sem limpar)
+  function limparEndereco() {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch { /* ok */ }
+  }
+  limparEndereco(); // a entrada é sempre o login, mesmo vindo de um link com #aba
+
+  loginForm.addEventListener("submit", e => {
+    e.preventDefault();
+    const nome = atendentePorTexto(loginUsuario.value);
+    loginForm.reset();
+    conectar(nome);
+    try { history.replaceState(null, "", "#solicitacao"); } catch { /* ok */ }
+    rotear("solicitacao"); // depois do login, sempre a aba Solicitação
+    if (!paginaLista.hidden) paginaLista.querySelector('[role="tab"][aria-selected="true"]').focus();
+  });
+
+  document.getElementById("btn-sair").addEventListener("click", () => {
+    if (!relOverlay.hidden && relModo === "novo" && relCampo.value.trim() &&
+        !confirm("Sair e descartar o relatório que ainda não foi salvo?")) return;
+    fecharRelatorio(true);
+    fecharTransferencia();
+    fecharMenu();
+    conectar(null);
+    limparEndereco();
+    rotear();
+    loginUsuario.focus();
+  });
+
   // Navegação pelo endereço: #solicitacao, #atendimento, #solicitacao/N, #atendimento/N
-  function rotear() {
-    const h = location.hash.replace(/^#/, "");
+  function rotear(forcado) { // forcado: aba a abrir ignorando o #endereço (ex.: após o login)
+    const logado = !!USUARIO;
+    paginaLogin.hidden = logado;
+    usuarioConectado.hidden = !logado;
+    if (!logado) {
+      paginaLista.hidden = true;
+      paginaChamado.hidden = true;
+      document.title = "Login · Chamados";
+      return;
+    }
+    const h = typeof forcado === "string" ? forcado : location.hash.replace(/^#/, "");
     const m = h.match(/^(solicitacao|atendimento|chamado)\/(\d+)$/);
     if (m && solicitacoes[Number(m[2])]) {
       const i = Number(m[2]);
