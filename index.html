@@ -223,6 +223,43 @@
   .st-atendimento { background: #fff2dd; color: #a15c00; }
   .st-concluido   { background: #e1f5e8; color: #1e7a3d; }
 
+  /* Coluna de ações (última, à direita) */
+  th.c-acoes, td.c-acoes { width: 1%; padding-left: 4px; padding-right: 12px; text-align: right; }
+  td.c-acoes { padding-top: 0; padding-bottom: 0; height: 45px; } /* mesma altura com ou sem botão */
+  .acao-btn {
+    display: inline-grid; place-items: center;
+    width: 32px; height: 32px;
+    border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    cursor: pointer;
+  }
+  .acao-btn:hover, .acao-btn:focus-visible { background: #e3edfd; color: var(--primary); border-color: #c9d9f6; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .voce { color: var(--muted); font-weight: 400; }
+
+  /* Lista de atendentes do modal de transferência */
+  .lista-atendentes { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 8px; }
+  .lista-atendentes li + li { border-top: 1px solid var(--border); }
+  .modal-body .lista-atendentes label {
+    display: flex; align-items: center; gap: 12px;
+    margin: 0; padding: 12px 14px;
+    font-weight: 400; cursor: pointer;
+  }
+  .modal-body .lista-atendentes label:hover { background: var(--row-hover); }
+  .lista-atendentes input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+  .lista-atendentes .avatar { width: 28px; height: 28px; font-size: 11px; }
+  .lista-atendentes .nome { flex: 1; }
+  .lista-atendentes .tag-atual {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--muted); background: #f1f3f8; border-radius: 999px; padding: 2px 8px;
+  }
+  .modal-body .lista-atendentes label.atual { cursor: default; color: var(--muted); }
+  .modal-body .lista-atendentes label.atual:hover { background: none; }
+  .lista-atendentes label.atual .avatar { background: #b8c3d9; }
+
   .empty { padding: 40px; text-align: center; color: var(--muted); }
   .footer { margin-top: 10px; color: var(--muted); font-size: 13px; }
 
@@ -433,6 +470,10 @@
     td.c-aluno   { grid-column: 1; grid-row: 1; font-size: 15px; }
     td.c-status  { grid-column: 2; grid-row: 1; }
     td.c-motivo  { grid-column: 1 / -1; grid-row: 2; }
+    tr:has(td.c-acoes button) td.c-motivo { grid-column: 1; }
+    td.c-acoes   { grid-column: 2; grid-row: 2; width: auto; padding: 0; justify-self: end; align-self: center; }
+    td.c-acoes:empty { display: none; }
+    .acao-btn { width: 40px; height: 40px; border-color: var(--border); }
     td.c-horas   { grid-column: 1; grid-row: 3; color: var(--muted); font-size: 13px; }
     td.c-atendente { grid-column: 2; grid-row: 3; color: var(--muted); font-size: 13px; text-align: right; }
     td.c-atendente:has(.sem-atendente) { display: none; } /* sem atendente: não mostra o traço no cartão */
@@ -574,6 +615,25 @@
   </div>
 </div>
 
+<!-- Modal: transferir o chamado para outro atendente -->
+<div id="tr-overlay" class="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="tr-titulo">
+    <div class="modal-head">
+      <h2><span id="tr-titulo">Transferir chamado</span><small id="tr-sub"></small></h2>
+      <button id="tr-fechar" class="icon-btn" type="button" aria-label="Fechar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="ajuda" id="tr-ajuda"></p>
+      <ul id="tr-lista" class="lista-atendentes" role="radiogroup" aria-label="Novo atendente responsável"></ul>
+    </div>
+    <div class="modal-foot">
+      <button id="tr-confirmar" class="btn-pri" type="button" disabled>Transferir</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -616,8 +676,8 @@
 
   // ---------- Regras de cada aba ----------
   // Solicitação: todos os chamados, com os 3 status.
-  // Atendimento: só chamados que já entraram em atendimento (status "Em atendimento" ou "Concluído").
-  //   (apenas do usuário conectado), com status "Em atendimento" ou "Concluído".
+  // Atendimento: chamados que já entraram em atendimento ("Em atendimento" ou "Concluído"),
+  //   de toda a equipe; abre filtrado no usuário conectado e o funil de Atendente troca a visão.
   // Usuário conectado (fictício) — virá do login do sistema
   const USUARIO = "Ana Borges";
   document.getElementById("u-nome").textContent = USUARIO;
@@ -633,19 +693,27 @@
     },
     atendimento: {
       nome: "atendimentos",
-      // Só os chamados pegos pelo usuário conectado
-      inclui: s => s.status !== "Aberto" && s.atendente === USUARIO,
-      status: [["Em atendimento", "Em atendimento"], ["Concluído", "Concluído"]]
+      // Todos os chamados já pegos; o filtro de atendente começa no usuário conectado
+      inclui: s => s.status !== "Aberto",
+      status: [["Em atendimento", "Em atendimento"], ["Concluído", "Concluído"]],
+      filtraAtendente: true,
+      transferir: true,
+      // "Em atendimento" no topo, "Concluído" embaixo; dentro de cada grupo, quem abriu primeiro
+      ordemStatus: { "Em atendimento": 0, "Concluído": 1 }
     }
   };
+  // Equipe de atendimento (fictícia) — virá do cadastro de usuários do sistema
+  const ATENDENTES = ["Ana Borges", "Cristiane Assis", "Thainá Rocha"];
+  const iniciais = nome => nome.split(" ").map(p => p[0]).slice(0, 2).join("");
   const rotuloStatus = (aba, valor) => (ABAS[aba].status.find(([v]) => v === valor) || [valor, valor])[1];
   const classeStatus = rotulo => ({ "Aberto": "st-aberto", "Em atendimento": "st-atendimento", "Concluído": "st-concluido" })[rotulo] || "";
 
   // Filtros guardados separadamente por aba
   const filtros = {
-    solicitacao: { busca: "", motivo: "", status: "" },
-    atendimento: { busca: "", motivo: "", status: "" }
+    solicitacao: { busca: "", motivo: "", status: "", atendente: "" },
+    atendimento: { busca: "", motivo: "", status: "Em atendimento", atendente: USUARIO } // abre em "meus atendimentos em andamento"
   };
+  const ROTULO_FILTRO = { motivo: "Motivo", status: "Status", atendente: "Atendente" };
   let abaAtual = "solicitacao";
 
   // Busca sem diferenciar acentos e maiúsculas
@@ -662,10 +730,12 @@
 
   // ---------- Monta a lista de cada aba a partir do mesmo modelo ----------
   const ICONE_FUNIL = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/></svg>`;
+  const ICONE_TRANSFERIR = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l4 4-4 4"/><path d="M20 7H8"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h12"/></svg>`;
   const el = {}; // referências por aba
 
   function montarAba(aba) {
     const sec = document.getElementById("tab-" + aba);
+    const cfg = ABAS[aba];
     sec.innerHTML = `
       <div class="toolbar">
         <div class="search">
@@ -684,10 +754,13 @@
               <th><div class="th-filter">Motivo
                 <button data-ref="btnMotivo" class="filter-btn" type="button" aria-label="Filtrar por motivo" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
               </div></th>
-              <th>Atendente</th>
+              <th>${cfg.filtraAtendente ? `<div class="th-filter">Atendente
+                <button data-ref="btnAtendente" class="filter-btn" type="button" aria-label="Filtrar por atendente" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
+              </div>` : "Atendente"}</th>
               <th><div class="th-filter">Status
                 <button data-ref="btnStatus" class="filter-btn" type="button" aria-label="Filtrar por status" aria-haspopup="true" aria-expanded="false">${ICONE_FUNIL}</button>
               </div></th>
+              ${cfg.transferir ? '<th class="c-acoes"><span class="sr-only">Ações</span></th>' : ""}
             </tr>
           </thead>
           <tbody data-ref="tbody"></tbody>
@@ -703,14 +776,18 @@
     r.busca.addEventListener("input", () => { filtros[aba].busca = r.busca.value; render(aba); });
     r.btnMotivo.addEventListener("click", e => alternarMenu(e, r.btnMotivo, aba, ["motivo"]));
     r.btnStatus.addEventListener("click", e => alternarMenu(e, r.btnStatus, aba, ["status"]));
-    const temFiltroStatus = ABAS[aba].status.length > 1;
+    if (r.btnAtendente) r.btnAtendente.addEventListener("click", e => alternarMenu(e, r.btnAtendente, aba, ["atendente"]));
+    const temFiltroStatus = cfg.status.length > 1;
     r.btnStatus.hidden = !temFiltroStatus;
-    r.btnMobile.addEventListener("click", e => alternarMenu(e, r.btnMobile, aba, temFiltroStatus ? ["motivo", "status"] : ["motivo"]));
+    const chavesMobile = ["motivo", ...(cfg.filtraAtendente ? ["atendente"] : []), ...(temFiltroStatus ? ["status"] : [])];
+    r.btnMobile.addEventListener("click", e => alternarMenu(e, r.btnMobile, aba, chavesMobile));
     r.chips.addEventListener("click", e => {
       const b = e.target.closest("button[data-limpar]");
       if (b) { filtros[aba][b.dataset.limpar] = ""; render(aba); }
     });
     r.tbody.addEventListener("click", e => {
+      const bt = e.target.closest("button[data-transferir]");
+      if (bt) { e.stopPropagation(); abrirTransferencia(Number(bt.dataset.transferir)); return; }
       const tr = e.target.closest("tr[data-i]");
       if (!tr) return;
       rolagem[aba] = r.wrap.scrollTop;
@@ -733,23 +810,33 @@
     const r = el[aba];
     const termo = normalizar(f.busca.trim());
 
+    const cfg = ABAS[aba];
+    const ordem = s => cfg.ordemStatus ? (cfg.ordemStatus[s.status] ?? 99) : 0;
     const lista = solicitacoes
-      .filter(ABAS[aba].inclui)
+      .filter(cfg.inclui)
       .filter(s =>
         (!termo || normalizar(s.aluno).includes(termo)) &&
         (!f.motivo || s.motivo === f.motivo) &&
-        (!f.status || s.status === f.status))
-      .sort((a, b) => paraData(a.horas) - paraData(b.horas)); // fila: quem abriu primeiro fica no topo
+        (!f.status || s.status === f.status) &&
+        (!f.atendente || s.atendente === f.atendente))
+      // Agrupa por status (quando a aba define ordem) e, dentro do grupo, quem abriu primeiro fica no topo
+      .sort((a, b) => ordem(a) - ordem(b) || paraData(a.horas) - paraData(b.horas));
 
     r.tbody.innerHTML = lista.map(s => {
+      const i = solicitacoes.indexOf(s);
       const rotulo = rotuloStatus(aba, s.status);
+      // Transferência disponível em todos os chamados da aba (em atendimento e concluídos)
+      const acao = cfg.transferir
+        ? `<td class="c-acoes"><button type="button" class="acao-btn" data-transferir="${i}" title="Transferir chamado" aria-label="Transferir chamado de ${esc(s.aluno)}">${ICONE_TRANSFERIR}</button></td>`
+        : "";
       return `
-      <tr data-i="${solicitacoes.indexOf(s)}">
+      <tr data-i="${i}">
         <td class="c-horas">${esc(s.horas)}</td>
         <td class="c-aluno">${esc(s.aluno)}</td>
         <td class="c-motivo">${esc(s.motivo)}</td>
         <td class="c-atendente">${s.atendente ? esc(s.atendente) : '<span class="sem-atendente">—</span>'}</td>
         <td class="c-status"><span class="status ${classeStatus(rotulo)}">${esc(rotulo)}</span></td>
+        ${acao}
       </tr>`;
     }).join("");
 
@@ -761,9 +848,11 @@
     // Indicadores de filtro ativo
     r.btnMotivo.classList.toggle("on", !!f.motivo);
     r.btnStatus.classList.toggle("on", !!f.status);
-    r.btnMobile.classList.toggle("on", !!(f.motivo || f.status));
+    if (r.btnAtendente) r.btnAtendente.classList.toggle("on", !!f.atendente);
+    r.btnMobile.classList.toggle("on", !!(f.motivo || f.status || f.atendente));
     const chips = [];
     if (f.motivo) chips.push(["motivo", `Motivo: ${f.motivo}`]);
+    if (f.atendente) chips.push(["atendente", `Atendente: ${f.atendente}`]);
     if (f.status) chips.push(["status", `Status: ${rotuloStatus(aba, f.status)}`]);
     r.chips.innerHTML = chips.map(([chave, texto]) => `
       <div class="chip"><span>${esc(texto)}</span>
@@ -780,16 +869,16 @@
   let menuCtx = null; // { aba, chaves }
 
   function opcoesDe(aba, chave) {
-    return chave === "motivo"
-      ? [["", "Todos os motivos"], ...motivos.map(m => [m, m])]
-      : [["", "Todos os status"], ...ABAS[aba].status];
+    if (chave === "motivo") return [["", "Todos os motivos"], ...motivos.map(m => [m, m])];
+    if (chave === "atendente") return [["", "Todos os atendentes"], ...ATENDENTES.map(a => [a, a])];
+    return [["", "Todos os status"], ...ABAS[aba].status];
   }
   function montarMenu(aba, chaves) {
     filtroMenu.innerHTML = chaves.map((chave, n) => {
-      const titulo = chaves.length > 1 ? `<div class="grupo">${chave === "motivo" ? "Motivo" : "Status"}</div>` : "";
+      const titulo = chaves.length > 1 ? `<div class="grupo">${ROTULO_FILTRO[chave]}</div>` : "";
       const itens = opcoesDe(aba, chave).map(([valor, rotulo], k) =>
         (k === 1 ? "<hr>" : "") +
-        `<button type="button" role="menuitemradio" aria-checked="${valor === filtros[aba][chave]}" data-chave="${chave}" data-valor="${esc(valor)}" class="${valor === filtros[aba][chave] ? "sel" : ""}">${esc(rotulo)}</button>`
+        `<button type="button" role="menuitemradio" aria-checked="${valor === filtros[aba][chave]}" data-chave="${chave}" data-valor="${esc(valor)}" class="${valor === filtros[aba][chave] ? "sel" : ""}"><span>${esc(rotulo)}${chave === "atendente" && valor === USUARIO ? ' <span class="voce">(você)</span>' : ""}</span></button>`
       ).join("");
       return (n > 0 ? "<hr>" : "") + titulo + itens;
     }).join("");
@@ -862,6 +951,17 @@
     { min: 25,  texto: "Primeiro contato por telefone. Confirmei os dados cadastrais (nome, CPF e e-mail) e entendi a solicitação: o valor informado pela instituição não corresponde ao que foi contratado pelo site.\n\nPedi o comprovante da contratação e o boleto recebido. O aluno enviou os documentos por e-mail durante a ligação." }
   ];
 
+  // Histórico de exemplo criado na primeira vez que o chamado é usado (autor = atendente da época)
+  function garantirHistorico(s) {
+    if (s.historico) return;
+    const inicio = paraData(s.horas).getTime();
+    s.historico = historicoModelo.map(h => ({
+      quando: new Date(inicio + h.min * 60000),
+      texto: h.texto,
+      autor: s.atendente
+    }));
+  }
+
   function dadosAluno(s, i) {
     const n = (i + 1) * 7919;
     const d = k => String((n * (k + 3)) % 10);
@@ -902,14 +1002,7 @@
     mStatus.innerHTML = ABAS[aba].status.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join("");
     mStatus.value = s.status;
     document.getElementById("m-descricao").textContent = descricoes[s.motivo] || "";
-    if (!s.historico) {
-      const inicio = paraData(s.horas).getTime();
-      s.historico = historicoModelo.map(h => ({
-        quando: new Date(inicio + h.min * 60000),
-        texto: h.texto,
-        autor: s.atendente
-      }));
-    }
+    garantirHistorico(s);
     renderHistorico();
     fecharRelatorio(true);
     fecharMenu();
@@ -1048,6 +1141,7 @@
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape") return;
     if (!filtroMenu.hidden) fecharMenu();
+    else if (!trOverlay.hidden) fecharTransferencia();
     else if (!relOverlay.hidden) fecharRelatorio();
   });
   relCampo.addEventListener("input", atualizarContador);
@@ -1060,6 +1154,62 @@
     fecharRelatorio(true);
     renderHistorico();
     mostrarToast("Contato salvo no histórico.");
+  });
+
+  // ---------- Transferência de atendente ----------
+  const trOverlay = document.getElementById("tr-overlay");
+  const trLista = document.getElementById("tr-lista");
+  const trConfirmar = document.getElementById("tr-confirmar");
+  let trIndice = null;
+  let trFocoAnterior = null;
+
+  function abrirTransferencia(i) {
+    const s = solicitacoes[i];
+    trIndice = i;
+    trFocoAnterior = document.activeElement;
+    fecharMenu();
+    document.getElementById("tr-sub").textContent = `${s.aluno} · ${s.motivo}`;
+    document.getElementById("tr-ajuda").textContent =
+      `Hoje está com ${s.atendente}. Escolha quem passará a ser responsável pelo chamado.`;
+    trLista.innerHTML = ATENDENTES.map(a => {
+      const atual = a === s.atendente;
+      return `<li><label class="${atual ? "atual" : ""}">
+        <input type="radio" name="tr-atendente" value="${esc(a)}" ${atual ? "disabled" : ""}>
+        <span class="avatar">${esc(iniciais(a))}</span>
+        <span class="nome">${esc(a)}${a === USUARIO ? ' <span class="voce">(você)</span>' : ""}</span>
+        ${atual ? '<span class="tag-atual">Atual</span>' : ""}
+      </label></li>`;
+    }).join("");
+    trConfirmar.disabled = true;
+    trOverlay.hidden = false;
+    document.body.style.overflow = "hidden";
+    (trLista.querySelector("input:not(:disabled)") || document.getElementById("tr-fechar")).focus();
+  }
+  function fecharTransferencia() {
+    if (trOverlay.hidden) return;
+    trOverlay.hidden = true;
+    trIndice = null;
+    document.body.style.overflow = "";
+    if (trFocoAnterior && document.contains(trFocoAnterior)) trFocoAnterior.focus();
+  }
+  trLista.addEventListener("change", () => { trConfirmar.disabled = !trLista.querySelector("input:checked"); });
+  document.getElementById("tr-fechar").addEventListener("click", fecharTransferencia);
+  trOverlay.addEventListener("click", e => { if (e.target === trOverlay) fecharTransferencia(); });
+
+  trConfirmar.addEventListener("click", () => {
+    const escolhido = trLista.querySelector("input:checked");
+    if (!escolhido || trIndice === null) return;
+    const s = solicitacoes[trIndice];
+    const anterior = s.atendente;
+    const novo = escolhido.value;
+    garantirHistorico(s); // mantém os contatos antigos com o autor original
+    s.atendente = novo;
+    // Registro da transferência no histórico, para o novo responsável ter o contexto
+    s.historico.push({ quando: new Date(), texto: `Chamado transferido de ${anterior} para ${novo}.`, autor: USUARIO });
+    trFocoAnterior = null; // a linha pode sumir da lista filtrada
+    fecharTransferencia();
+    renderTudo();
+    mostrarToast(`Chamado transferido para ${novo}.`);
   });
 
   let toastTimer;
